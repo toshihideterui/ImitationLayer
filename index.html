@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Imitation Layer">
+<meta name="theme-color" content="#050a12">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Imitation Layer</title>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+  }
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050a12;--surface:#0a1220;--surface2:#0f1a2e;--border:rgba(80,160,255,0.15);--accent:#3a8fff;--accent2:#00e5a0;--accent3:#ff5c8a;--text1:#e0eeff;--text2:#7090b0;--text3:#3a5070;--mono:'Space Mono',monospace;--sans:'Noto Sans JP',sans-serif}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{height:100%}
+body{background:var(--bg);color:var(--text1);font-family:var(--sans);font-weight:300;min-height:100dvh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(58,143,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(58,143,255,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.app{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:0 16px 130px}
+.header{display:flex;align-items:center;justify-content:space-between;padding:24px 0 20px;border-bottom:1px solid var(--border);margin-bottom:20px}
+.logo{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--accent);letter-spacing:2px}
+.logo-sub{font-size:10px;color:var(--text3);letter-spacing:3px;margin-top:2px;text-transform:uppercase}
+.header-badge{font-family:var(--mono);font-size:10px;color:var(--accent2);border:1px solid var(--accent2);border-radius:4px;padding:3px 8px;opacity:0.7}
+.section-label{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px}
+.input-row{display:flex;gap:8px;align-items:stretch}
+input[type=text],input[type=url],input[type=search],input[type=password]{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text1);font-family:var(--mono);font-size:12px;outline:none;transition:border-color 0.2s;width:100%}
+input:focus{border-color:var(--accent)}
+input::placeholder{color:var(--text3)}
+.input-row input{flex:1;width:auto}
+.btn{background:var(--accent);color:white;border:none;border-radius:8px;padding:10px 18px;font-family:var(--mono);font-size:12px;font-weight:700;cursor:pointer;transition:opacity 0.2s,transform 0.1s;white-space:nowrap}
+.btn:active{transform:scale(0.97);opacity:0.85}
+.btn.secondary{background:transparent;border:1px solid var(--border);color:var(--text2)}
+.btn.green{background:var(--accent2);color:#05120a}
+.btn.red{background:var(--accent3)}
+.btn:disabled{opacity:0.35;cursor:not-allowed}
+.url-display{display:none;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin-top:10px;align-items:center;gap:8px}
+.url-display.visible{display:flex}
+.url-display-text{flex:1;font-family:var(--mono);font-size:10px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copy-btn{background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text2);font-family:var(--mono);font-size:10px;padding:4px 10px;cursor:pointer;white-space:nowrap;transition:all 0.15s}
+.copy-btn.copied{color:var(--accent2);border-color:var(--accent2)}
+#playerWrap{position:relative;width:100%;padding-top:56.25%;background:#000;border-radius:10px;overflow:hidden;display:none;margin-bottom:14px}
+#playerWrap iframe{position:absolute;inset:0;width:100%;height:100%;border:none}
+.speed-btns{display:flex;gap:4px;flex-wrap:wrap}
+.speed-btn{background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text2);font-family:var(--mono);font-size:11px;padding:6px 12px;cursor:pointer;transition:all 0.15s}
+.speed-btn.active{background:rgba(58,143,255,0.15);border-color:var(--accent);color:var(--accent)}
+.search-results{margin-top:12px}
+.search-result-item{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;cursor:pointer;transition:border-color 0.15s}
+.search-result-item:active{border-color:var(--accent)}
+.search-thumb{width:80px;min-width:80px;height:45px;border-radius:4px;object-fit:cover;background:var(--surface2)}
+.search-info{flex:1;overflow:hidden}
+.search-title{font-size:12px;color:var(--text1);line-height:1.4;margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.search-channel{font-family:var(--mono);font-size:10px;color:var(--text3)}
+.search-play-icon{color:var(--accent);font-size:18px;align-self:center;min-width:20px}
+.tabs{display:flex;gap:0;margin-bottom:16px;border-bottom:1px solid var(--border)}
+.tab{font-family:var(--mono);font-size:11px;color:var(--text3);padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.15s;letter-spacing:1px}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-pane{display:none}
+.tab-pane.active{display:block}
+.script-textarea{width:100%;min-height:140px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;color:var(--text1);font-family:var(--sans);font-size:14px;line-height:1.8;outline:none;resize:vertical;transition:border-color 0.2s}
+.script-textarea:focus{border-color:var(--accent)}
+.script-textarea::placeholder{color:var(--text3)}
+#scriptDisplay{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;font-size:15px;line-height:2;min-height:80px;color:var(--text1);white-space:pre-wrap;display:none}
+#scriptDisplay.visible{display:block}
+.rec-status{display:flex;align-items:center;gap:10px;padding:10px 0}
+.rec-dot{width:10px;height:10px;border-radius:50%;background:var(--text3);transition:background 0.3s}
+.rec-dot.recording{background:var(--accent3);animation:recPulse 0.8s ease-in-out infinite}
+@keyframes recPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(0.8)}}
+.rec-label{font-family:var(--mono);font-size:11px;color:var(--text2)}
+.rec-timer{font-family:var(--mono);font-size:16px;color:var(--accent3);min-width:50px}
+.recording-item{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.recording-item audio{flex:1;height:30px}
+.recording-name{font-family:var(--mono);font-size:10px;color:var(--text3);min-width:72px}
+.del-btn{background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;padding:2px 6px}
+.empty-state{text-align:center;color:var(--text3);font-size:13px;padding:32px;font-family:var(--mono)}
+.ai-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ai-row input{flex:1;min-width:180px}
+.key-row{display:flex;gap:6px;margin-bottom:8px}
+.key-row input{flex:1;width:auto}
+.toggle-btn{background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text2);font-size:14px;padding:6px 10px;cursor:pointer}
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;background:rgba(5,10,18,0.95);backdrop-filter:blur(20px);border-top:1px solid var(--border);padding:12px 16px 20px;z-index:50}
+.bottom-inner{max-width:680px;margin:0 auto;display:flex;gap:10px;align-items:center}
+#recBtn{flex:1;padding:14px;font-size:14px;border-radius:10px}
+#playbackBtn{padding:14px 20px;border-radius:10px;font-size:13px}
+.notice{background:rgba(58,143,255,0.07);border:1px solid rgba(58,143,255,0.2);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--text2);line-height:1.6}
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;margin-right:5px}
+@keyframes spin{to{transform:rotate(360deg)}}
+select{background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text2);padding:7px 10px;font-family:var(--mono);font-size:11px;outline:none}
+
+.imitation-panel{background:linear-gradient(135deg,rgba(58,143,255,0.10),rgba(0,229,160,0.06));border:1px solid rgba(0,229,160,0.22);border-radius:12px;padding:14px;margin-bottom:14px}
+.line-card{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px}
+.line-card.active{border-color:var(--accent2);box-shadow:0 0 0 1px rgba(0,229,160,0.18)}
+.line-number{font-family:var(--mono);font-size:10px;color:var(--accent2);margin-bottom:6px}
+.line-text{font-size:16px;line-height:1.8;color:var(--text1);margin-bottom:10px}
+.line-actions{display:flex;gap:8px;flex-wrap:wrap}
+.score-box{font-family:var(--mono);font-size:11px;color:var(--text2);background:rgba(58,143,255,0.06);border:1px solid var(--border);border-radius:8px;padding:8px;margin-top:8px;line-height:1.6}
+.mode-pill{display:inline-block;font-family:var(--mono);font-size:10px;color:var(--accent2);border:1px solid rgba(0,229,160,0.35);border-radius:999px;padding:3px 8px;margin:3px 4px 3px 0}
+.big-line{font-size:20px;line-height:1.7;color:var(--text1);padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;min-height:80px}
+.practice-nav{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+@media(max-width:480px){.btn{padding:9px 14px;font-size:11px}.tab{padding:8px 8px;font-size:10px}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div>
+      <div class="logo">IMITATION LAYER</div>
+      <div class="logo-sub">Imitation &amp; Speaking Trainer</div>
+    </div>
+    <div class="header-badge">PWA</div>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="section-label">▸ YouTube 検索</div>
+  <div class="card">
+    <div class="input-row">
+      <input type="search" id="searchInput" placeholder="キーワードで検索... (例: TED-Ed English, BBC Learning)" onkeydown="if(event.key==='Enter')searchYouTube()">
+      <button class="btn" onclick="searchYouTube()" id="searchBtn">検索</button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+
+  <!-- URL INPUT -->
+  <div class="section-label">▸ URL 直接入力</div>
+  <div class="card">
+    <div class="input-row">
+      <input type="url" id="urlInput" placeholder="https://www.youtube.com/watch?v=...">
+      <button class="btn" onclick="loadVideoFromInput()">Load</button>
+    </div>
+    <div class="url-display" id="urlDisplay">
+      <span class="url-display-text" id="urlDisplayText">—</span>
+      <button class="copy-btn" id="copyBtn" onclick="copyUrl()">コピー</button>
+      <a id="urlOpenBtn" href="#" target="_blank" style="color:var(--accent);font-family:var(--mono);font-size:10px;white-space:nowrap;">開く↗</a>
+    </div>
+    <div class="notice" style="margin-top:10px;">
+      💡 字幕付き動画を推奨。まず聞く → 一旦止める → そっくり真似る、がイミテーション練習の基本です。
+    </div>
+  </div>
+
+  <!-- PLAYER -->
+  <div id="playerWrap">
+    <iframe id="ytPlayer" allowfullscreen allow="autoplay"></iframe>
+  </div>
+
+  <!-- SPEED -->
+  <div class="card" id="controlsCard" style="display:none;">
+    <div class="section-label" style="margin-bottom:10px;">▸ 再生速度</div>
+    <div class="speed-btns">
+      <button class="speed-btn" onclick="setSpeed(0.25)">×0.25</button>
+      <button class="speed-btn" onclick="setSpeed(0.5)">×0.5</button>
+      <button class="speed-btn" onclick="setSpeed(0.75)">×0.75</button>
+      <button class="speed-btn active" onclick="setSpeed(1.0)">×1.0</button>
+      <button class="speed-btn" onclick="setSpeed(1.25)">×1.25</button>
+      <button class="speed-btn" onclick="setSpeed(1.5)">×1.5</button>
+    </div>
+    <div style="margin-top:8px;font-family:var(--mono);font-size:10px;color:var(--text3);">
+      ※ YouTube側の速度設定も合わせて変更してください
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('script',this)">スクリプト</div>
+    <div class="tab" onclick="switchTab('practice',this)">イミテーション</div>
+    <div class="tab" onclick="switchTab('audio',this)">音声</div>
+    <div class="tab" onclick="switchTab('rec',this)">録音</div>
+    <div class="tab" onclick="switchTab('settings',this)">設定</div>
+  </div>
+
+  <!-- SCRIPT TAB -->
+  <div class="tab-pane active" id="tab-script">
+    <div class="card">
+      <div class="section-label" style="margin-bottom:8px;">▸ スクリプト入力</div>
+      <textarea class="script-textarea" id="scriptInput" placeholder="シャドーイングするスクリプトをここに入力してください。&#10;&#10;例: Hello everyone, welcome to today's lesson..."></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+        <button class="btn" onclick="showScript();buildImitationLines();">表示・練習化</button>
+        <button class="btn secondary" onclick="clearScript()">クリア</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-label" style="margin-bottom:8px;">▸ AIスクリプト生成</div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:10px;line-height:1.6;">トピックを入力するとAIが英語スクリプトを生成します</div>
+      <div class="ai-row">
+        <input type="text" id="topicInput" placeholder="例: daily routine, climate change...">
+        <button class="btn green" onclick="generateScript()" id="genBtn">生成</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+        <select id="levelSelect">
+          <option value="beginner">初級 (A1-A2)</option>
+          <option value="intermediate" selected>中級 (B1-B2)</option>
+          <option value="advanced">上級 (C1-C2)</option>
+        </select>
+        <select id="lengthSelect">
+          <option value="short">短め (50語)</option>
+          <option value="medium" selected>中 (100語)</option>
+          <option value="long">長め (150語)</option>
+        </select>
+      </div>
+    </div>
+    <div id="scriptDisplay"></div>
+  </div>
+
+
+
+  <!-- PRACTICE TAB -->
+  <div class="tab-pane" id="tab-practice">
+    <div class="imitation-panel">
+      <div class="section-label" style="margin-bottom:8px;">▸ Imitation Layer</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.8;">
+        1文ずつ聞いて、止めて、そっくり真似る練習モードです。<br>
+        <span class="mode-pill">Listen</span><span class="mode-pill">Pause</span><span class="mode-pill">Imitate</span><span class="mode-pill">Compare</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-label" style="margin-bottom:8px;">▸ 現在のセリフ</div>
+      <div id="currentLine" class="big-line">スクリプトタブで英文を入力して「表示・練習化」を押してください。</div>
+      <div class="practice-nav">
+        <button class="btn secondary" onclick="prevLine()">← 前へ</button>
+        <button class="btn" onclick="speakCurrentLine()">▶ お手本</button>
+        <button class="btn red" onclick="recordCurrentLine()" id="lineRecBtn">● 真似して録音</button>
+        <button class="btn secondary" onclick="playCurrentRecording()">自分を再生</button>
+        <button class="btn secondary" onclick="nextLine()">次へ →</button>
+      </div>
+      <div id="currentScore" class="score-box" style="display:none;"></div>
+    </div>
+    <div class="card">
+      <div class="section-label" style="margin-bottom:8px;">▸ 感情モード</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="speed-btn active" onclick="setEmotion('normal',this)">normal</button>
+        <button class="speed-btn" onclick="setEmotion('happy',this)">happy</button>
+        <button class="speed-btn" onclick="setEmotion('confident',this)">confident</button>
+        <button class="speed-btn" onclick="setEmotion('tired',this)">tired</button>
+        <button class="speed-btn" onclick="setEmotion('dramatic',this)">dramatic</button>
+      </div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.7;margin-top:10px;">同じ英文でも、気分を変えると英語のリズムが変わります。俳優のつもりでどうぞ。</div>
+    </div>
+    <div class="section-label">▸ セリフ一覧</div>
+    <div id="imitationLines"><div class="empty-state">まだセリフがありません</div></div>
+  </div>
+
+  <!-- AUDIO TAB -->
+  <div class="tab-pane" id="tab-audio">
+    <div class="card">
+      <div class="section-label" style="margin-bottom:8px;">▸ 音声ファイルをアップロード</div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.6;">
+        MP3・WAV・M4Aなど対応。著作権フリー音源を使用してください。<br>
+        おすすめ：<a href="https://learningenglish.voanews.com" target="_blank" style="color:var(--accent);">VOA Learning English</a> /
+        <a href="https://librivox.org" target="_blank" style="color:var(--accent);">LibriVox</a>
+      </div>
+      <label id="uploadLabel" style="display:block;background:var(--bg);border:2px dashed var(--border);border-radius:10px;padding:28px;text-align:center;cursor:pointer;transition:border-color 0.2s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="font-size:28px;margin-bottom:8px;">🎵</div>
+        <div style="font-family:var(--mono);font-size:12px;color:var(--text2);">タップして音声ファイルを選択</div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:4px;">MP3 / WAV / M4A / OGG</div>
+        <input type="file" id="audioFileInput" accept="audio/*" style="display:none;" onchange="loadAudioFile(this)">
+      </label>
+    </div>
+
+    <!-- AUDIO PLAYER -->
+    <div class="card" id="audioPlayerCard" style="display:none;">
+      <div class="section-label" style="margin-bottom:10px;">▸ 再生中</div>
+      <div id="audioFileName" style="font-family:var(--mono);font-size:11px;color:var(--accent2);margin-bottom:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
+      <audio id="audioPlayer" controls style="width:100%;margin-bottom:12px;"></audio>
+
+      <!-- AUDIO SPEED -->
+      <div class="section-label" style="margin-bottom:8px;">▸ 再生速度</div>
+      <div class="speed-btns" style="margin-bottom:8px;">
+        <button class="speed-btn" onclick="setAudioSpeed(0.5)">×0.5</button>
+        <button class="speed-btn" onclick="setAudioSpeed(0.75)">×0.75</button>
+        <button class="speed-btn active" onclick="setAudioSpeed(1.0)">×1.0</button>
+        <button class="speed-btn" onclick="setAudioSpeed(1.25)">×1.25</button>
+        <button class="speed-btn" onclick="setAudioSpeed(1.5)">×1.5</button>
+      </div>
+
+      <!-- AB REPEAT -->
+      <div class="section-label" style="margin-bottom:8px;">▸ AB リピート</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button class="btn secondary" style="font-size:11px;padding:6px 12px;" onclick="setAudioAB('a')">[A] セット</button>
+        <button class="btn secondary" style="font-size:11px;padding:6px 12px;" onclick="setAudioAB('b')">[B] セット</button>
+        <button class="btn secondary" style="font-size:11px;padding:6px 12px;" onclick="clearAudioAB()">クリア</button>
+        <span id="abBadgeAudio" style="display:none;font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:4px;background:rgba(0,229,160,0.1);border:1px solid rgba(0,229,160,0.3);color:var(--accent2);"></span>
+      </div>
+      <div id="abInfoAudio" style="margin-top:8px;font-family:var(--mono);font-size:10px;color:var(--text3);"></div>
+    </div>
+
+    <!-- UPLOADED LIST -->
+    <div class="section-label">▸ アップロード済み</div>
+    <div id="audioList"><div class="empty-state">音声ファイルがありません</div></div>
+  </div>
+  <div class="tab-pane" id="tab-rec">
+    <div class="card">
+      <div class="section-label" style="margin-bottom:10px;">▸ シャドーイング録音</div>
+      <div class="rec-status">
+        <div class="rec-dot" id="recDot"></div>
+        <div class="rec-label" id="recLabel">待機中</div>
+        <div class="rec-timer" id="recTimer" style="display:none;">0:00</div>
+      </div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.6;">YouTubeを再生しながら録音ボタンを押してシャドーイングしてください。<br>録音後に自分の声と比較できます。</div>
+    </div>
+    <div class="section-label">▸ 録音一覧</div>
+    <div id="recordingsList"><div class="empty-state">録音がありません<br>下のボタンで録音を開始</div></div>
+  </div>
+
+  <!-- SETTINGS TAB -->
+  <div class="tab-pane" id="tab-settings">
+    <div class="card">
+      <div class="section-label" style="margin-bottom:10px;">▸ YouTube Data API キー</div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:10px;line-height:1.6;">
+        YouTube検索に使用。<a href="https://console.cloud.google.com" target="_blank" style="color:var(--accent);">Google Cloud Console</a> で取得（無料・1日100回検索）
+      </div>
+      <div class="key-row">
+        <input type="password" id="ytKey" placeholder="AIza...">
+        <button class="toggle-btn" onclick="toggleKey('ytKey',this)">👁</button>
+        <button class="btn" style="font-size:11px;padding:8px 12px;" onclick="saveYtKey()">保存</button>
+      </div>
+      <div id="ytKeyStatus" style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:4px;"></div>
+    </div>
+    <div class="card">
+      <div class="section-label" style="margin-bottom:10px;">▸ Groq API キー</div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:10px;">AIスクリプト生成に使用。<a href="https://console.groq.com" target="_blank" style="color:var(--accent);">console.groq.com</a> で取得（無料）</div>
+      <div class="key-row">
+        <input type="password" id="groqKey" placeholder="gsk_...">
+        <button class="toggle-btn" onclick="toggleKey('groqKey',this)">👁</button>
+        <button class="btn" style="font-size:11px;padding:8px 12px;" onclick="saveGroqKey()">保存</button>
+      </div>
+      <div id="groqKeyStatus" style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:4px;"></div>
+    </div>
+    <div class="card">
+      <div class="section-label" style="margin-bottom:10px;">▸ シャドーイングについて</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.9;">
+        <b style="color:var(--text1);">イミテーションとは</b><br>
+        英文を聞いたあと、一旦止めて、発音・リズム・間・感情までそっくり再現する練習法。<br><br>
+        <b style="color:var(--text1);">手順</b><br>
+        1. スクリプトを入力、またはAI生成する<br>
+        2. 「表示・練習化」を押す<br>
+        3. イミテーションタブで1文ずつお手本を聞く<br>
+        4. 真似して録音し、自分の声を確認する<br>
+        5. 感情モードを変えて、英語の人格を増やす<br><br>
+        <b style="color:var(--accent2);">追いかける英語から、演じる英語へ。</b>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="bottom-bar">
+  <div class="bottom-inner">
+    <button class="btn red" id="recBtn" onclick="toggleRecording()">● 録音開始</button>
+    <button class="btn secondary" id="playbackBtn" onclick="playLastRecording()" disabled>▶ 再生</button>
+  </div>
+</div>
+
+<script>
+let isRecording=false,mediaRecorder=null,chunks=[],recordings=[],recTimerInterval=null,recStartTime=0,currentVideoUrl='';
+
+window.addEventListener('load',()=>{
+  const gk=localStorage.getItem('sl_groq_key');
+  if(gk){document.getElementById('groqKey').value=gk;document.getElementById('groqKeyStatus').textContent='✓ 保存済み';}
+  const yk=localStorage.getItem('sl_yt_key');
+  if(yk){document.getElementById('ytKey').value=yk;document.getElementById('ytKeyStatus').textContent='✓ 保存済み';}
+  renderRecordings();
+});
+
+async function searchYouTube(){
+  const q=document.getElementById('searchInput').value.trim();
+  if(!q)return;
+  const apiKey=localStorage.getItem('sl_yt_key');
+  if(!apiKey){alert('設定タブでYouTube APIキーを入力してください');switchTabByName('settings');return;}
+  const btn=document.getElementById('searchBtn');
+  btn.innerHTML='<span class="spinner"></span>';btn.disabled=true;
+  try{
+    const res=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=8&q=${encodeURIComponent(q)}&key=${apiKey}`);
+    const data=await res.json();
+    if(data.error)throw new Error(data.error.message);
+    renderSearchResults(data.items||[]);
+  }catch(e){
+    document.getElementById('searchResults').innerHTML=`<div style="color:var(--accent3);font-size:12px;padding:10px;">エラー: ${e.message}</div>`;
+  }finally{btn.innerHTML='検索';btn.disabled=false;}
+}
+
+function renderSearchResults(items){
+  const el=document.getElementById('searchResults');
+  if(!items.length){el.innerHTML='<div class="empty-state">結果がありません</div>';return;}
+  el.innerHTML=items.map(item=>{
+    const vid=item.id.videoId;
+    const title=esc(item.snippet.title);
+    const channel=esc(item.snippet.channelTitle);
+    const thumb=item.snippet.thumbnails?.default?.url||'';
+    return`<div class="search-result-item" onclick="loadVideo('${vid}')">
+      <img class="search-thumb" src="${thumb}" alt="" loading="lazy" onerror="this.style.display='none'">
+      <div class="search-info">
+        <div class="search-title">${title}</div>
+        <div class="search-channel">${channel}</div>
+      </div>
+      <div class="search-play-icon">▶</div>
+    </div>`;
+  }).join('');
+}
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function loadVideoFromInput(){
+  const url=document.getElementById('urlInput').value.trim();
+  if(!url)return;
+  const vid=extractVideoId(url);
+  if(!vid){alert('有効なYouTube URLを入力してください');return;}
+  loadVideo(vid);
+}
+
+function loadVideo(videoId){
+  const ytUrl=`https://www.youtube.com/watch?v=${videoId}`;
+  currentVideoUrl=ytUrl;
+  const iframe=document.getElementById('ytPlayer');
+  iframe.src=`https://www.youtube.com/embed/${videoId}?rel=0&cc_load_policy=1&cc_lang_pref=en`;
+  document.getElementById('playerWrap').style.display='block';
+  document.getElementById('controlsCard').style.display='block';
+  const d=document.getElementById('urlDisplay');
+  d.classList.add('visible');
+  document.getElementById('urlDisplayText').textContent=ytUrl;
+  document.getElementById('urlInput').value=ytUrl;
+  document.getElementById('urlOpenBtn').href=ytUrl;
+  document.getElementById('playerWrap').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function extractVideoId(url){
+  const patterns=[/[?&]v=([^&]+)/,/youtu\.be\/([^?&]+)/,/embed\/([^?&]+)/];
+  for(const p of patterns){const m=url.match(p);if(m)return m[1];}
+  return null;
+}
+
+function copyUrl(){
+  if(!currentVideoUrl)return;
+  navigator.clipboard.writeText(currentVideoUrl).then(()=>{
+    const btn=document.getElementById('copyBtn');
+    btn.textContent='✓ コピー済み';btn.classList.add('copied');
+    setTimeout(()=>{btn.textContent='コピー';btn.classList.remove('copied');},2000);
+  });
+}
+
+function setSpeed(s){
+  document.querySelectorAll('.speed-btn').forEach(b=>b.classList.toggle('active',b.textContent===`×${s}`));
+  try{
+    document.getElementById('ytPlayer').contentWindow.postMessage(JSON.stringify({event:'command',func:'setPlaybackRate',args:[s]}),'*');
+  }catch(e){}
+}
+
+function showScript(){
+  const text=document.getElementById('scriptInput').value.trim();
+  if(!text)return;
+  const d=document.getElementById('scriptDisplay');
+  d.textContent=text;d.classList.add('visible');
+}
+function clearScript(){
+  document.getElementById('scriptInput').value='';
+  const d=document.getElementById('scriptDisplay');
+  d.textContent='';d.classList.remove('visible');
+}
+
+async function generateScript(){
+  const topic=document.getElementById('topicInput').value.trim();
+  if(!topic){alert('トピックを入力してください');return;}
+  const apiKey=localStorage.getItem('sl_groq_key');
+  if(!apiKey){alert('設定タブでGroq APIキーを入力してください');return;}
+  const level=document.getElementById('levelSelect').value;
+  const length=document.getElementById('lengthSelect').value;
+  const wordCount={short:50,medium:100,long:150}[length];
+  const levelDesc={beginner:'A1-A2 (simple vocabulary, short sentences)',intermediate:'B1-B2 (natural conversational English)',advanced:'C1-C2 (rich vocabulary, complex sentences)'}[level];
+  const btn=document.getElementById('genBtn');
+  btn.innerHTML='<span class="spinner"></span>生成中';btn.disabled=true;
+  try{
+    const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`},
+      body:JSON.stringify({model:'llama-3.3-70b-versatile',max_tokens:600,messages:[
+        {role:'system',content:`You are an English language teacher creating imitation practice scripts.\nLevel: ${levelDesc}\nWord count: approximately ${wordCount} words\nStyle: natural, conversational\nOutput ONLY the script text.`},
+        {role:'user',content:`Create an imitation practice script with short natural sentences about: ${topic}`}
+      ]})
+    });
+    const data=await res.json();
+    if(data.error)throw new Error(data.error.message);
+    const script=data.choices[0].message.content.trim();
+    document.getElementById('scriptInput').value=script;
+    showScript();
+  }catch(e){alert('エラー: '+e.message);}
+  finally{btn.innerHTML='生成';btn.disabled=false;}
+}
+
+async function toggleRecording(){if(!isRecording)await startRecording();else stopRecording();}
+
+async function startRecording(){
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    mediaRecorder=new MediaRecorder(stream);chunks=[];
+    mediaRecorder.ondataavailable=e=>chunks.push(e.data);
+    mediaRecorder.onstop=saveRecording;
+    mediaRecorder.start();isRecording=true;
+    document.getElementById('recDot').classList.add('recording');
+    document.getElementById('recLabel').textContent='録音中...';
+    document.getElementById('recTimer').style.display='block';
+    document.getElementById('recBtn').textContent='■ 録音停止';
+    document.getElementById('recBtn').style.background='#555';
+    recStartTime=Date.now();
+    recTimerInterval=setInterval(()=>{
+      const e=Math.floor((Date.now()-recStartTime)/1000);
+      document.getElementById('recTimer').textContent=`${Math.floor(e/60)}:${(e%60).toString().padStart(2,'0')}`;
+    },500);
+    switchTabByName('rec');
+  }catch(e){alert('マイクへのアクセスが必要です: '+e.message);}
+}
+
+function stopRecording(){
+  if(mediaRecorder&&mediaRecorder.state!=='inactive'){mediaRecorder.stop();mediaRecorder.stream.getTracks().forEach(t=>t.stop());}
+  isRecording=false;clearInterval(recTimerInterval);
+  document.getElementById('recDot').classList.remove('recording');
+  document.getElementById('recLabel').textContent='録音完了';
+  document.getElementById('recTimer').style.display='none';
+  document.getElementById('recBtn').textContent='● 録音開始';
+  document.getElementById('recBtn').style.background='';
+}
+
+function saveRecording(){
+  const blob=new Blob(chunks,{type:'audio/webm'});
+  const url=URL.createObjectURL(blob);
+  const now=new Date();
+  const label=`${now.getHours()}:${now.getMinutes().toString().padStart(2,'0')}`;
+  recordings.unshift({url,label});
+  if(recordings.length>20)recordings.pop();
+  renderRecordings();
+  document.getElementById('playbackBtn').disabled=false;
+}
+
+function renderRecordings(){
+  const list=document.getElementById('recordingsList');
+  if(!recordings.length){list.innerHTML='<div class="empty-state">録音がありません<br>下のボタンで録音を開始</div>';return;}
+  list.innerHTML=recordings.map((r,i)=>`
+    <div class="recording-item">
+      <span class="recording-name">#${recordings.length-i} ${r.label}</span>
+      <audio src="${r.url}" controls></audio>
+      <button class="del-btn" onclick="deleteRecording(${i})">✕</button>
+    </div>`).join('');
+}
+
+function deleteRecording(i){
+  recordings.splice(i,1);renderRecordings();
+  if(!recordings.length)document.getElementById('playbackBtn').disabled=true;
+}
+
+function playLastRecording(){if(recordings.length)new Audio(recordings[0].url).play();}
+
+function switchTab(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+}
+function switchTabByName(name){
+  const tabs=document.querySelectorAll('.tab');
+  const names=['script','practice','audio','rec','settings'];
+  const i=names.indexOf(name);
+  if(i>=0)switchTab(name,tabs[i]);
+}
+
+function saveYtKey(){const k=document.getElementById('ytKey').value.trim();if(!k)return;localStorage.setItem('sl_yt_key',k);document.getElementById('ytKeyStatus').textContent='✓ 保存しました';}
+function saveGroqKey(){const k=document.getElementById('groqKey').value.trim();if(!k)return;localStorage.setItem('sl_groq_key',k);document.getElementById('groqKeyStatus').textContent='✓ 保存しました';}
+function toggleKey(id,btn){const input=document.getElementById(id);input.type=input.type==='password'?'text':'password';btn.textContent=input.type==='password'?'👁':'🙈';}
+
+// ─── AUDIO FILE ──────────────────────────
+let audioFiles=[]; // {name, url, blob}
+let audioAbA=null, audioAbB=null, audioAbInterval=null;
+
+function loadAudioFile(input){
+  const files=Array.from(input.files);
+  if(!files.length)return;
+  files.forEach(file=>{
+    const url=URL.createObjectURL(file);
+    audioFiles.unshift({name:file.name, url, size:file.size});
+  });
+  renderAudioList();
+  // Auto-load first file
+  playAudioFile(0);
+  // Reset input so same file can be re-selected
+  input.value='';
+}
+
+function playAudioFile(i){
+  const f=audioFiles[i];
+  if(!f)return;
+  const player=document.getElementById('audioPlayer');
+  const card=document.getElementById('audioPlayerCard');
+  player.src=f.url;
+  document.getElementById('audioFileName').textContent=f.name;
+  card.style.display='block';
+  player.play().catch(()=>{});
+  // reset AB
+  clearAudioAB();
+  // highlight active
+  document.querySelectorAll('.audio-item').forEach((el,idx)=>{
+    el.style.borderColor=idx===i?'var(--accent)':'var(--border)';
+  });
+}
+
+function removeAudioFile(i){
+  URL.revokeObjectURL(audioFiles[i].url);
+  audioFiles.splice(i,1);
+  renderAudioList();
+  if(!audioFiles.length){
+    document.getElementById('audioPlayerCard').style.display='none';
+    document.getElementById('audioPlayer').src='';
+  }
+}
+
+function renderAudioList(){
+  const list=document.getElementById('audioList');
+  if(!audioFiles.length){
+    list.innerHTML='<div class="empty-state">音声ファイルがありません</div>';
+    return;
+  }
+  list.innerHTML=audioFiles.map((f,i)=>`
+    <div class="audio-item recording-item" onclick="playAudioFile(${i})" style="cursor:pointer;">
+      <div style="font-size:20px;">🎵</div>
+      <div style="flex:1;overflow:hidden;">
+        <div style="font-size:12px;color:var(--text1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(f.name)}</div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--text3);">${(f.size/1024/1024).toFixed(1)} MB</div>
+      </div>
+      <button class="del-btn" onclick="event.stopPropagation();removeAudioFile(${i})">✕</button>
+    </div>`).join('');
+}
+
+function setAudioSpeed(s){
+  const player=document.getElementById('audioPlayer');
+  player.playbackRate=s;
+  document.querySelectorAll('#audioPlayerCard .speed-btn').forEach(b=>{
+    b.classList.toggle('active',b.textContent===`×${s}`);
+  });
+}
+
+function setAudioAB(point){
+  const player=document.getElementById('audioPlayer');
+  if(!player.src||player.src===''){alert('先に音声ファイルを選択してください');return;}
+  if(point==='a'){
+    audioAbA=player.currentTime;
+    audioAbB=null;
+    clearInterval(audioAbInterval);
+    updateAudioABBadge();
+  } else {
+    if(audioAbA===null){alert('先にA点をセットしてください');return;}
+    audioAbB=player.currentTime;
+    if(audioAbB<=audioAbA){alert('B点はA点より後ろにセットしてください');return;}
+    updateAudioABBadge();
+    clearInterval(audioAbInterval);
+    // Start AB loop
+    audioAbInterval=setInterval(()=>{
+      if(player.currentTime>=audioAbB){
+        player.currentTime=audioAbA;
+        player.play().catch(()=>{});
+      }
+    },200);
+  }
+}
+
+function clearAudioAB(){
+  audioAbA=null;audioAbB=null;
+  clearInterval(audioAbInterval);
+  document.getElementById('abBadgeAudio').style.display='none';
+  document.getElementById('abInfoAudio').textContent='';
+}
+
+function updateAudioABBadge(){
+  const badge=document.getElementById('abBadgeAudio');
+  const info=document.getElementById('abInfoAudio');
+  if(audioAbA!==null&&audioAbB!==null){
+    badge.style.display='inline';
+    badge.textContent='AB リピート中';
+    info.textContent=`A: ${audioAbA.toFixed(1)}s → B: ${audioAbB.toFixed(1)}s`;
+  } else if(audioAbA!==null){
+    badge.style.display='inline';
+    badge.textContent='A セット済み';
+    info.textContent=`A: ${audioAbA.toFixed(1)}s（次にBをセット）`;
+  }
+}
+
+
+// ─── IMITATION LAYER ─────────────────────
+let imitationLines=[], currentLineIndex=0, lineRecordings={}, currentEmotion='normal';
+let lineRecorder=null, lineChunks=[], lineRecStart=0;
+
+function splitIntoPracticeLines(text){
+  return text
+    .replace(/\r/g,'')
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map(s=>s.trim())
+    .filter(Boolean)
+    .slice(0,80);
+}
+
+function buildImitationLines(){
+  const text=document.getElementById('scriptInput').value.trim();
+  imitationLines=splitIntoPracticeLines(text);
+  currentLineIndex=0;
+  renderImitationLines();
+  updateCurrentLine();
+  if(imitationLines.length) switchTabByName('practice');
+}
+
+function renderImitationLines(){
+  const list=document.getElementById('imitationLines');
+  if(!list)return;
+  if(!imitationLines.length){
+    list.innerHTML='<div class="empty-state">まだセリフがありません</div>';
+    return;
+  }
+  list.innerHTML=imitationLines.map((line,i)=>`
+    <div class="line-card ${i===currentLineIndex?'active':''}" onclick="selectLine(${i})">
+      <div class="line-number">LINE ${String(i+1).padStart(2,'0')}</div>
+      <div class="line-text">${esc(line)}</div>
+      <div class="line-actions">
+        <button class="btn secondary" style="font-size:11px;padding:7px 10px;" onclick="event.stopPropagation();selectLine(${i});speakCurrentLine();">▶ お手本</button>
+        <button class="btn secondary" style="font-size:11px;padding:7px 10px;" onclick="event.stopPropagation();selectLine(${i});playCurrentRecording();">自分を再生</button>
+      </div>
+      ${lineRecordings[i]?.score?`<div class="score-box">${lineRecordings[i].score}</div>`:''}
+    </div>`).join('');
+}
+
+function selectLine(i){currentLineIndex=i;updateCurrentLine();renderImitationLines();}
+function prevLine(){if(currentLineIndex>0)selectLine(currentLineIndex-1);}
+function nextLine(){if(currentLineIndex<imitationLines.length-1)selectLine(currentLineIndex+1);}
+
+function updateCurrentLine(){
+  const el=document.getElementById('currentLine');
+  const score=document.getElementById('currentScore');
+  if(!el)return;
+  if(!imitationLines.length){el.textContent='スクリプトタブで英文を入力して「表示・練習化」を押してください。';score.style.display='none';return;}
+  el.textContent=imitationLines[currentLineIndex];
+  const data=lineRecordings[currentLineIndex];
+  if(data?.score){score.style.display='block';score.textContent=data.score;}else{score.style.display='none';}
+}
+
+function setEmotion(mode,btn){
+  currentEmotion=mode;
+  document.querySelectorAll('#tab-practice .speed-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function speakCurrentLine(){
+  if(!imitationLines.length)return;
+  const u=new SpeechSynthesisUtterance(imitationLines[currentLineIndex]);
+  u.lang='en-US';
+  const settings={normal:[1,1],happy:[1.08,1.08],confident:[0.95,1.0],tired:[0.82,0.9],dramatic:[0.75,0.95]}[currentEmotion]||[1,1];
+  u.rate=settings[0];u.pitch=settings[1];
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+
+async function recordCurrentLine(){
+  if(!imitationLines.length)return;
+  if(lineRecorder&&lineRecorder.state==='recording'){
+    lineRecorder.stop();
+    return;
+  }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    lineChunks=[];
+    lineRecorder=new MediaRecorder(stream);
+    lineRecorder.ondataavailable=e=>lineChunks.push(e.data);
+    lineRecorder.onstop=()=>{
+      stream.getTracks().forEach(t=>t.stop());
+      const blob=new Blob(lineChunks,{type:'audio/webm'});
+      const url=URL.createObjectURL(blob);
+      const sec=(Date.now()-lineRecStart)/1000;
+      const target=imitationLines[currentLineIndex];
+      const ideal=Math.max(1.4,target.split(/\s+/).length*0.45);
+      const rhythm=Math.max(0,100-Math.round(Math.abs(sec-ideal)/ideal*100));
+      const score=`録音済み / 長さ ${sec.toFixed(1)}秒 / リズム目安 ${rhythm}点 / 感情 ${currentEmotion}`;
+      lineRecordings[currentLineIndex]={url,score};
+      document.getElementById('lineRecBtn').textContent='● 真似して録音';
+      document.getElementById('lineRecBtn').style.background='';
+      updateCurrentLine();renderImitationLines();
+    };
+    lineRecorder.start();
+    lineRecStart=Date.now();
+    document.getElementById('lineRecBtn').textContent='■ 停止';
+    document.getElementById('lineRecBtn').style.background='#555';
+  }catch(e){alert('マイクへのアクセスが必要です: '+e.message);}
+}
+
+function playCurrentRecording(){
+  const r=lineRecordings[currentLineIndex];
+  if(!r){alert('このセリフの録音はまだありません');return;}
+  new Audio(r.url).play();
+}
+
+</script>
+</body>
+</html>
